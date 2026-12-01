@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { emit } from "./src/emit.ts";
 import { PLACARD } from "./src/placard.ts";
-import { assertValid } from "./src/validate.ts";
+import { assertValid, placardStats } from "./src/validate.ts";
 
 export const DEFAULT_OUT = "/output/entry.txt";
 
@@ -22,9 +22,23 @@ export function parseOut(argv: string[]): string {
   return resolve(out);
 }
 
-export function main(argv: string[]): string {
+export function parseCheck(argv: string[]): boolean {
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === "--out") i++;
+    else if (argv[i] === "--check") return true;
+  }
+  return false;
+}
+
+export function main(argv: string[], log: (line: string) => void = console.log): string {
   const out = parseOut(argv);
-  emit(out, assertValid(PLACARD));
+  const text = assertValid(PLACARD);
+  if (parseCheck(argv)) {
+    const { chars, bytes } = placardStats(text);
+    log(`valid: ${chars} chars, ${bytes} bytes`);
+    return out;
+  }
+  emit(out, text);
   return out;
 }
 

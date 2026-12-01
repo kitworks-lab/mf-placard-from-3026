@@ -1,5 +1,14 @@
 export const MAX_CHARS = 280;
 
+export interface PlacardStats {
+  chars: number;
+  bytes: number;
+}
+
+export function placardStats(text: string): PlacardStats {
+  return { chars: [...text].length, bytes: Buffer.byteLength(text, "utf8") };
+}
+
 const WINKS = [
   /!/,
   /\?/,
@@ -15,11 +24,12 @@ export function validate(text: unknown): string[] {
   if (bytes.toString("utf8") !== text || /[\uD800-\uDFFF]/u.test(text)) {
     errors.push("not valid UTF-8");
   }
-  const chars = [...text].length;
+  const { chars } = placardStats(text);
   if (chars < 1 || chars > MAX_CHARS) errors.push(`length ${chars} outside 1..${MAX_CHARS}`);
   if (text.trim() === "") errors.push("only whitespace");
   if (text !== text.trim()) errors.push("leading or trailing whitespace");
-  if (/[\r\n\t\u0000-\u001F\u007F]/.test(text)) errors.push("control characters");
+  if (/[\x00-\x1f\x7f]/.test(text)) errors.push("control characters");
+  if (/ {2}/.test(text)) errors.push("consecutive spaces");
   if (!/[.]$/.test(text)) errors.push("must end with a single full stop");
   if (/[.!?;]\s/.test(text) || /[.!?]{2,}$/.test(text)) errors.push("more than one sentence");
   if (/^[^\p{Lu}\d]/u.test(text)) errors.push("must start with a capital or digit");
